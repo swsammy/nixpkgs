@@ -34,6 +34,10 @@
   wavpack,
   wxwidgets_3_2,
   zlib,
+
+  # options
+  withCloud ? false,
+  withUsageInfo ? false,
 }:
 let
   wxwidgets = wxwidgets_3_2.override { withWebKit = false; };
@@ -54,6 +58,8 @@ stdenv.mkDerivation (finalAttrs: {
     ./audacity-deployment-target.patch
     # https://github.com/musescore/muse_framework/pull/278
     ./muse-framework-deployment-target.patch
+    # Include the stub CloudModule header when MUSE_MODULE_CLOUD is disabled to avoid an ODR mismatch.
+    ./cloud-stub-header.patch
   ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     # https://github.com/audacity/audacity/pull/12056
@@ -119,10 +125,13 @@ stdenv.mkDerivation (finalAttrs: {
 
   cmakeFlags = [
     (lib.cmakeFeature "AU4_BUILD_MODE" "release")
+    (lib.cmakeBool "AU_BUILD_CLOUD_AUDIOCOM" withCloud)
+    (lib.cmakeBool "AU_BUILD_USAGEINFO_MODULE" withUsageInfo)
     (lib.cmakeFeature "EXTDEPS_OVERRIDE_ALL" "SYSTEM")
     (lib.cmakeBool "MUSE_COMPILE_USE_CCACHE" false)
     (lib.cmakeBool "MUSE_ENABLE_UNIT_TESTS" finalAttrs.finalPackage.doCheck)
     (lib.cmakeBool "MUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT" false)
+    (lib.cmakeBool "MUSE_MODULE_UPDATE" false)
   ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     (lib.cmakeFeature "CMAKE_OSX_ARCHITECTURES" stdenv.hostPlatform.darwinArch)
