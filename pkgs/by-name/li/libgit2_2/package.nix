@@ -14,6 +14,8 @@
   llhttp,
   withGssapi ? false,
   krb5,
+  # for passthru.tests
+  nixVersions,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -87,6 +89,28 @@ stdenv.mkDerivation (finalAttrs: {
       ./libgit2_tests ''${testArgs[@]}
     )
   '';
+
+  passthru.tests =
+    let
+      components = nixVersions.nixComponents_git.overrideScope (
+        _: _: {
+          libgit2 = finalAttrs.finalPackage;
+        }
+      );
+    in
+    {
+      nix-fetchers = components.nix-fetchers-tests.tests.run;
+    }
+    //
+      lib.optionalAttrs
+        (
+          stdenv.hostPlatform.isUnix
+          && !stdenv.hostPlatform.isStatic
+          && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+        )
+        {
+          nix-functional = components.nix-functional-tests;
+        };
 
   meta = {
     changelog = "https://github.com/libgit2/libgit2/releases/tag/${finalAttrs.src.tag}";
