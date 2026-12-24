@@ -1,0 +1,51 @@
+LLVM 22 inserted `llvm::vfs::FileSystem *VFS = nullptr` before
+`const char *EnvVar = nullptr` in `llvm::cl::ParseCommandLineOptions`.
+
+--- a/tools/nixd.cpp
++++ b/tools/nixd.cpp
+@@ -7,6 +7,7 @@
+ #include "nixd/Controller/Controller.h"
+ 
+ #include <llvm/ADT/ArrayRef.h>
++#include <llvm/Config/llvm-config.h>
+ #include <llvm/Support/CommandLine.h>
+ 
+ using namespace lspserver;
+@@ -58,8 +59,13 @@ int main(int argc, char *argv[]) {
+   });
+ 
+   HideUnrelatedOptions(NixdCatogories);
++#if LLVM_VERSION_MAJOR >= 22
++  ParseCommandLineOptions(argc, argv, "nixd language server", nullptr, nullptr,
++                          "NIXD_FLAGS");
++#else
+   ParseCommandLineOptions(argc, argv, "nixd language server", nullptr,
+                           "NIXD_FLAGS");
++#endif
+ 
+   if (LitTest) {
+     InputStyle = JSONStreamStyle::LitTest;
+--- a/tools/nixd-attrset-eval.cpp
++++ b/tools/nixd-attrset-eval.cpp
+@@ -3,6 +3,7 @@
+ #include "nixd/CommandLine/Options.h"
+ #include "nixd/Eval/AttrSetProvider.h"
+ 
++#include <llvm/Config/llvm-config.h>
+ #include <llvm/Support/CommandLine.h>
+ #include <lspserver/Connection.h>
+ #include <nixt/InitEval.h>
+@@ -59,8 +60,13 @@ int main(int Argc, const char *Argv[]) {
+   });
+ 
+   HideUnrelatedOptions(Catogories);
++#if LLVM_VERSION_MAJOR >= 22
++  ParseCommandLineOptions(Argc, Argv, "nixd nixpkgs evaluator", nullptr,
++                          nullptr, "NIXD_NIXPKGS_EVAL_FLAGS");
++#else
+   ParseCommandLineOptions(Argc, Argv, "nixd nixpkgs evaluator", nullptr,
+                           "NIXD_NIXPKGS_EVAL_FLAGS");
++#endif
+ 
+   if (LitTest) {
+     InputStyle = JSONStreamStyle::LitTest;

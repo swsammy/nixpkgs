@@ -126,6 +126,11 @@ in
     // {
       pname = "nixd";
 
+      patches = [
+        # Fix llvm::cl::ParseCommandLineOptions call sites for LLVM 22+
+        ./llvm-22.patch
+      ];
+
       sourceRoot = "${common.src.name}/nixd";
 
       buildInputs = [
